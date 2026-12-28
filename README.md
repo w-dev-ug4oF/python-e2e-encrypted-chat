@@ -1,7 +1,5 @@
 # End-to-End Encrypted Chat in Python
 
-[Italiano](README.it.md)
-
 A small, readable, **educational** end-to-end encrypted chat built step by step
 in the Common Resources & Power Python series (20 episodes, from Python basics
 to a working encrypted channel through a blind relay).
@@ -34,7 +32,7 @@ python -m unittest discover -s tests -v  # 8 automated tests
 | `relay.py` | Blind relay with offline queue (metadata only) |
 | `benchmark.py` | Final demo: Alice ↔ Bob through the relay |
 | `tests/test_benchmark.py` | Roundtrip, tamper, replay, wrong-recipient, blind-relay tests |
-| `esercizi/` | One small exercise per episode (ep01–ep20) |
+| `exercises/` | One small exercise per episode (ep01–ep20) |
 
 ## Honest limits
 

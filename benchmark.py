@@ -1,13 +1,13 @@
-"""Benchmark finale (Episodio 20): chat E2E attraverso un relay cieco.
+"""Final benchmark (Episode 20): E2E chat through a blind relay.
 
-Esegui:  python benchmark.py
-Dimostra, in locale, che:
-1. Alice e Bob si scambiano messaggi cifrati tramite il relay;
-2. il relay inoltra solo buste opache (il testo in chiaro non transita);
-3. un messaggio manomesso viene rifiutato.
-Limiti dichiarati: il relay vede i metadati; dietro NAT serve un relay
-raggiungibile (o tecniche NAT-traversal fuori ambito); le chiavi private
-restano sui dispositivi e vanno protette/backupate dall'utente.
+Run:  python benchmark.py
+Shows locally that:
+1. Alice and Bob exchange encrypted messages through the relay;
+2. the relay forwards only opaque envelopes (plaintext never transits);
+3. a tampered message is rejected.
+Declared limits: the relay sees metadata; behind NAT a reachable relay
+is needed (NAT traversal is out of scope); private keys stay on the
+devices and must be protected and backed up by the user.
 """
 import socket
 import threading
@@ -30,7 +30,7 @@ def main():
     alice_key, bob_key = generate_identity(), generate_identity()
     alice_pub, bob_pub = public_bytes(alice_key), public_bytes(bob_key)
     alice_id, bob_id = fingerprint(alice_pub), fingerprint(bob_pub)
-    print("Safety number da confrontare fuori banda:")
+    print("Safety number to compare out of band:")
     print(" ", safety_number(alice_pub, bob_pub))
 
     alice = Session(alice_key, bob_pub, initiator=True)
@@ -39,19 +39,19 @@ def main():
     alice_sock = connect(relay.port, alice_id)
     bob_sock = connect(relay.port, bob_id)
 
-    secret = "Ciao Bob, questo testo il relay non puo' leggerlo."
+    secret = "Hello Bob, the relay cannot read this text."
     send_message(alice_sock, {"to": bob_id, "envelope": alice.encrypt(secret)})
     received = recv_message(bob_sock)
-    print("Busta vista dal relay:", received["envelope"])
-    assert secret not in str(received), "il testo in chiaro e' trapelato!"
-    print("Bob decifra:", bob.decrypt(received["envelope"]))
+    print("Envelope seen by the relay:", received["envelope"])
+    assert secret not in str(received), "plaintext leaked!"
+    print("Bob decrypts:", bob.decrypt(received["envelope"]))
 
-    reply = "Ricevuto, Alice. Canale cifrato funzionante."
+    reply = "Received, Alice. Encrypted channel working."
     send_message(bob_sock, {"to": alice_id, "envelope": bob.encrypt(reply)})
-    print("Alice decifra:", alice.decrypt(recv_message(alice_sock)["envelope"]))
+    print("Alice decrypts:", alice.decrypt(recv_message(alice_sock)["envelope"]))
 
-    print("Metadati visti dal relay (limite dichiarato):", relay.metadata_log)
-    print("BENCHMARK SUPERATO")
+    print("Metadata seen by the relay (declared limit):", relay.metadata_log)
+    print("BENCHMARK PASSED")
     relay.stop()
 
 

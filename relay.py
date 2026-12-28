@@ -1,9 +1,9 @@
-"""Relay cieco (Episodi 16-17).
+"""Blind relay (Episodes 16-17).
 
-Il relay instrada buste opache tra identificativi pseudonimi e le accoda
-se il destinatario e' offline. Non possiede chiavi e non puo' leggere il
-contenuto: vede solo metadati (chi parla con chi, quando, quanto e' grande
-la busta). Questo limite va dichiarato, mai nascosto.
+The relay routes opaque envelopes between pseudonymous identifiers and
+queues them when the recipient is offline. It holds no keys and cannot
+read content: it only sees metadata (who talks to whom, when, and how
+large the envelope is). This limit is declared, never hidden.
 """
 import socket
 import threading
@@ -18,10 +18,10 @@ class Relay:
         self._server.bind((host, port))
         self._server.listen()
         self.port = self._server.getsockname()[1]
-        self._clients = {}          # id pseudonimo -> socket
-        self._offline_queue = {}    # id pseudonimo -> [buste]
+        self._clients = {}          # pseudonymous id -> socket
+        self._offline_queue = {}    # pseudonymous id -> [envelopes]
         self._lock = threading.Lock()
-        self.metadata_log = []      # solo metadati, mai contenuti
+        self.metadata_log = []      # metadata only, never content
         self._running = True
 
     def serve_forever(self):
@@ -44,11 +44,11 @@ class Relay:
             with self._lock:
                 self._clients[my_id] = conn
                 queued = self._offline_queue.pop(my_id, [])
-            for envelope in queued:  # consegna coda offline (Ep. 17)
+            for envelope in queued:  # deliver offline queue (Ep. 17)
                 send_message(conn, envelope)
             while True:
                 msg = recv_message(conn)
-                # msg = {"to": id, "envelope": busta opaca}
+                # msg = {"to": id, "envelope": opaque envelope}
                 with self._lock:
                     self.metadata_log.append(
                         {"from": my_id, "to": msg["to"],

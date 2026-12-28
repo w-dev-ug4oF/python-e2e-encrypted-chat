@@ -1,13 +1,13 @@
-"""Sessione cifrata end-to-end (Episodi 11-15, 18).
+"""End-to-end encrypted session (Episodes 11-15, 18).
 
-Solo librerie consolidate (`cryptography`), nessuna crittografia inventata:
-- scambio chiavi X25519 (Diffie-Hellman su curva ellittica),
-- derivazione chiavi HKDF-SHA256,
-- cifratura autenticata AES-256-GCM (confidenzialita' + integrita').
+Established libraries only (`cryptography`), no home-grown cryptography:
+- X25519 key exchange (elliptic-curve Diffie-Hellman),
+- HKDF-SHA256 key derivation,
+- AES-256-GCM authenticated encryption (confidentiality + integrity).
 
-Ogni direzione usa una chiave diversa e ogni messaggio porta un numero di
-sequenza autenticato (AAD): messaggi manomessi o riprodotti (replay)
-vengono rifiutati.
+Each direction uses a different key and every message carries an
+authenticated sequence number (AAD): tampered or replayed messages
+are rejected.
 """
 import base64
 import hashlib
@@ -33,14 +33,14 @@ def public_bytes(private_key: X25519PrivateKey) -> bytes:
 
 
 def fingerprint(pub: bytes) -> str:
-    """Identificativo pseudonimo derivato dalla chiave pubblica."""
+    """Pseudonymous identifier derived from the public key."""
     return hashlib.sha256(pub).hexdigest()[:16]
 
 
 def safety_number(pub_a: bytes, pub_b: bytes) -> str:
-    """Numero da confrontare fuori banda (voce, di persona) contro MITM.
+    """Number to compare out of band (voice, in person) against MITM.
 
-    Simmetrico: entrambe le parti calcolano lo stesso valore.
+    Symmetric: both parties compute the same value.
     """
     first, second = sorted([pub_a, pub_b])
     digest = hashlib.sha256(b"safety-v1" + first + second).hexdigest()
@@ -49,7 +49,7 @@ def safety_number(pub_a: bytes, pub_b: bytes) -> str:
 
 
 class Session:
-    """Canale cifrato tra due identita'. `initiator` decide le direzioni."""
+    """Encrypted channel between two identities. `initiator` sets directions."""
 
     def __init__(self, my_private: X25519PrivateKey, peer_public: bytes,
                  initiator: bool):
@@ -60,7 +60,7 @@ class Session:
             algorithm=hashes.SHA256(),
             length=64,
             salt=hashlib.sha256(first + second).digest(),
-            info=b"chat-e2e-python-v1",
+            info=b"python-e2e-chat-v1",
         ).derive(shared)
         key_initiator_to_responder, key_responder_to_initiator = (
             material[:32], material[32:]
@@ -75,10 +75,10 @@ class Session:
         self._last_recv_seq = -1
 
     def encrypt(self, plaintext: str) -> dict:
-        """Restituisce la 'busta' opaca che viaggia sul relay."""
+        """Return the opaque envelope that travels through the relay."""
         seq = self._send_seq
         self._send_seq += 1
-        nonce = os.urandom(12)  # mai riutilizzare un nonce con la stessa chiave
+        nonce = os.urandom(12)  # never reuse a nonce with the same key
         aad = f"v1:{seq}".encode()
         ciphertext = self._send_key.encrypt(nonce, plaintext.encode("utf-8"), aad)
         return {
@@ -91,10 +91,10 @@ class Session:
     def decrypt(self, envelope: dict) -> str:
         seq = envelope["seq"]
         if seq <= self._last_recv_seq:
-            raise ValueError("replay o messaggio fuori ordine rifiutato")
+            raise ValueError("replay or out-of-order message rejected")
         nonce = base64.b64decode(envelope["nonce"])
         ciphertext = base64.b64decode(envelope["ct"])
-        # Solleva InvalidTag se il messaggio e' stato manomesso.
+        # Raises InvalidTag if the message was tampered with.
         plaintext = self._recv_key.decrypt(nonce, ciphertext, f"v1:{seq}".encode())
         self._last_recv_seq = seq
         return plaintext.decode("utf-8")
